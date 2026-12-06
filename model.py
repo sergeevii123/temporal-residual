@@ -44,6 +44,8 @@ class Block(nn.Module):
         q = q.view(B, h, 1, dh)
         k = k.view(B, h, 1, dh)
         v = v.view(B, h, 1, dh)
+        # TODO: restrict attention to the current token so earlier operands
+        # can reach the answer position only through the carried stream B.
         ks, vs = kv
         ks.append(k)
         vs.append(v)

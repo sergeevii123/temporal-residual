@@ -1,11 +1,13 @@
 # temporal-residual (study base)
 
-Toy-scale scaffold for The Temporal Residual (arXiv:2611.29843):
+Toy-scale scaffold for [The Temporal Residual (arXiv:2611.29843)](https://arxiv.org/pdf/2611.29843):
 a second residual stream B, carried token to token; every sublayer reads
 u = rA·A + rB·B and writes to both streams (paper eq. 1–2).
 
-Task: chained addition — `3+5+2=10`. The running sum is never written
-out, so it must be carried in hidden state across tokens.
+Chained addition with disappearing inputs. The prompts `3+5+2=` and
+`1+5+2=` end with the same token and require different answers, `10` and `08`.
+The exercise is to restrict attention to the current token at every step so
+information about earlier operands reaches `=` only through `B`.
 
 ## Run
 
@@ -14,8 +16,9 @@ out, so it must be carried in hidden state across tokens.
 
 ## TODO (yours)
 
-- `model.py`: the carry update rule — B from each sublayer output (eq. 1).
-- `train.py`: the training loop (loss on the two answer positions).
-- `train.py`: the ablation harness — stream on vs off vs carried state zeroed.
+- In `model.py`, restrict attention to the current token in all comparison runs.
+- In `model.py`, update `B` from each sublayer output (eq. 1).
+- In `train.py`, train with loss on the two answer positions.
+- In `train.py`, compare stream on, stream off, and `B` reset between tokens.
 
 CPU-only. Runs on a MacBook Pro.

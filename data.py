@@ -1,5 +1,4 @@
-"""Toy task: chained addition. The running sum is never written out,
-so it must be carried in hidden state across tokens.
+"""Token sequences for the chained-addition exercise in README.md.
 
 Format: d1+d2+...+dk = t o   (tens, ones — always two answer digits)
 e.g. 3+5+2=10 -> [3, +, 5, +, 2, =, 1, 0]
