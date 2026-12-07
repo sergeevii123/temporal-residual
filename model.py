@@ -1,7 +1,4 @@
 """Tiny decoder-only transformer + temporal residual stream (paper eq. 1-2).
-
-STUDY BASE: the stream is wired in — carried token to token, read by every
-sublayer, head reads A only. The carry UPDATE rule is a TODO for you.
 """
 import torch
 import torch.nn as nn
@@ -21,18 +18,27 @@ class Block(nn.Module):
     """One block, two sublayers (attn, mlp). Each reads a weighted sum of the
     two streams and writes its output to both (paper eq. 1)."""
 
-    def __init__(self, d, heads):
+    def __init__(self, d, heads, restrict_attention_to_last_token=True):
         super().__init__()
         self.n1, self.n2 = RMSNorm(d), RMSNorm(d)
+        
         self.qkv = nn.Linear(d, 3 * d)
         self.o = nn.Linear(d, d)
         self.mlp = nn.Sequential(nn.Linear(d, 4 * d), nn.GELU(), nn.Linear(4 * d, d))
         self.heads = heads
+        self.restrict_attention_to_last_token=restrict_attention_to_last_token
+
+        # A is the current token’s working state
+        # B is the carried state
+
         # read weights rA, rB and write scale sB, one set per sublayer.
         # Init rA=1, rB=0, sB=1: the stream starts as a no-op (paper §2.1).
+
+        # we kinda have a stream of states for preivous tokens and different layers with some weights
         self.rA1 = nn.Parameter(torch.tensor(1.0))
-        self.rB1 = nn.Parameter(torch.tensor(0.0))
+        self.rB1 = nn.Parameter(torch.tensor(0.0)) # reading state weight starts from zero
         self.sB1 = nn.Parameter(torch.tensor(1.0))
+
         self.rA2 = nn.Parameter(torch.tensor(1.0))
         self.rB2 = nn.Parameter(torch.tensor(0.0))
         self.sB2 = nn.Parameter(torch.tensor(1.0))
@@ -44,11 +50,16 @@ class Block(nn.Module):
         q = q.view(B, h, 1, dh)
         k = k.view(B, h, 1, dh)
         v = v.view(B, h, 1, dh)
-        # TODO: restrict attention to the current token so earlier operands
-        # can reach the answer position only through the carried stream B.
         ks, vs = kv
-        ks.append(k)
-        vs.append(v)
+        if self.restrict_attention_to_last_token:
+            # restricting to last token for this toy example
+            ks = [k]
+            vs = [v]
+        else:
+            # adding to cache
+            ks.append(k)
+            vs.append(v)
+            
         y = F.scaled_dot_product_attention(q, torch.cat(ks, 2), torch.cat(vs, 2))
         return y.reshape(B, d)
 
@@ -57,12 +68,12 @@ class Block(nn.Module):
         u = self.rA1 * A + self.rB1 * B if use_stream else A
         y = self.o(self._attn(self.n1(u), kv))
         A = A + y
-        # TODO: carry update rule (paper eq. 1) — update B from y, using sB1.
         # mlp sublayer
+        B = B+self.sB1*y
         u = self.rA2 * A + self.rB2 * B if use_stream else A
         y = self.mlp(self.n2(u))
         A = A + y
-        # TODO: carry update rule (paper eq. 1) — update B from y, using sB2.
+        B = B+self.sB2*y
         return A, B, kv
 
 
