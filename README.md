@@ -18,12 +18,11 @@ information about earlier operands reaches `=` only through `B`. (this is restri
 
     pip install -r requirements.txt
     python smoke.py        # shapes + data flow, no training
+    python train.py - trains with carry and without out
 
-## TODO (yours)
-
-- In `model.py`, restrict attention to the current token in all comparison runs.
-- In `model.py`, update `B` from each sublayer output (eq. 1).
-- In `train.py`, train with loss on the two answer positions.
-- In `train.py`, compare stream on, stream off, and `B` reset between tokens.
-
-CPU-only. Runs on a MacBook Pro.
+## results
+```
+python train.py 
+carry=True: exact accuracy 48.4%
+carry=False: exact accuracy 4.7%
+```

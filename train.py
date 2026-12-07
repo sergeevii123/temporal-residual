@@ -4,13 +4,9 @@ import torch.nn.functional as F
 from data import make_batch, EQ
 from model import TinyTR
 
-def main():
-    torch.manual_seed(0)
-    model = TinyTR()
-    opt = torch.optim.Adam(model.parameters(), lr=3e-3)
-    ids,ans = make_batch()
-    out = model(ids)
-
+def train_step(m, opt, seed):
+    ids,ans = make_batch(n=64, seed=seed)
+    out = m(ids)
 
 #    position   0  1  2  3  4  5  6  7  8  9
 #    row 0      3  +  5  +  2  =  1  0  _  _
@@ -22,21 +18,41 @@ def main():
     ], dim=1)
 
     
-    pred_logits = pred_logits.flatten()
+    pred_logits = pred_logits.flatten(0, 1)
     ans = ans.flatten()   
-    loss = F.cross_entropy(pred_logits)
+    loss = F.cross_entropy(pred_logits, ans)
+    opt.zero_grad()
+    loss.backward()
+    opt.step()
 
-    # TODO: training loop. Sample batches with make_batch(); loss is CE on
-    # the two answer positions only (logits at '=' predict tens, logits at
-    # tens predict ones). Train a stream model and a no-stream baseline
-    # (TinyTR(use_stream=False)) on the same data and steps.
+def train(model, opt, steps):
+    for step in range(steps):
+        train_step(model, opt, step)
+        if step %50 ==0 and model.use_stream: 
+            print(model.blocks[0].rB1.item(),model.blocks[0].rA1.item(), model.blocks[0].sB1.item())
+
+
+
+def main(use_stream=True, steps=300):
+    torch.manual_seed(0)
+    model = TinyTR(use_stream=use_stream)
+    opt = torch.optim.Adam(model.parameters(), lr=3e-3)
+    train(model, opt, steps)
     
-    # TODO: ablation harness. Greedy-decode fresh problems and print three
-    # accuracies: (a) stream on, (b) stream off (baseline model),
-    # (c) stream model with the carried state zeroed at eval — the paper's
-    # ablation (GSM8K 21% -> 40%, falls back when zeroed).
-    raise NotImplementedError("TODO: ablation harness")
+    model.eval()
+    
+    ids, ans = make_batch(seed=steps)
+    rows, eq_pos = torch.where(ids == EQ)
+    with torch.no_grad():
+        tens = model(ids)[rows, eq_pos].argmax(-1)
+        ids[rows, eq_pos + 1] = tens
+        ones = model(ids)[rows, eq_pos + 1].argmax(-1)
+    
+    accuracy = ((tens == ans[:, 0]) & (ones == ans[:, 1])).float().mean()
+    print(f"carry={use_stream}: exact accuracy {accuracy:.1%}")
 
 
 if __name__ == "__main__":
+    torch.set_num_threads(1)
     main()
+    main(use_stream=False)

@@ -89,7 +89,8 @@ class TinyTR(nn.Module):
         self.norm = RMSNorm(d)
         self.head = nn.Linear(d, vocab, bias=False)
         self.phi = RMSNorm(d)  # carry normaliser, paper eq. (2)
-        self.d, self.use_stream = d, use_stream
+        self.d = d
+        self.use_stream = use_stream
 
     def forward(self, ids):
         Bsz, T = ids.shape
@@ -97,9 +98,11 @@ class TinyTR(nn.Module):
         kvs = [([], []) for _ in self.blocks]
         logits = []
         for t in range(T):
+            
             A = self.emb(ids[:, t]) + self.pos.weight[t]
             for i, blk in enumerate(self.blocks):
                 A, B, kvs[i] = blk(A, B, kvs[i], self.use_stream)
             logits.append(self.head(self.norm(A)))
+            
             B = self.phi(B)  # carry to next token, paper eq. (2)
         return torch.stack(logits, dim=1)
