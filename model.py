@@ -81,11 +81,11 @@ class TinyTR(nn.Module):
     """Sequential recurrence (paper §2.3): one step per position, KV cache
     plus one carried vector B per sequence. Head reads A only."""
 
-    def __init__(self, vocab=13, d=64, layers=2, heads=2, max_len=16, use_stream=True):
+    def __init__(self, vocab=13, d=64, layers=2, heads=2, max_len=16, use_stream=True, restrict_attention_to_last_token=True):
         super().__init__()
         self.emb = nn.Embedding(vocab, d)
         self.pos = nn.Embedding(max_len, d)
-        self.blocks = nn.ModuleList([Block(d, heads) for _ in range(layers)])
+        self.blocks = nn.ModuleList([Block(d, heads, restrict_attention_to_last_token=restrict_attention_to_last_token) for _ in range(layers)])
         self.norm = RMSNorm(d)
         self.head = nn.Linear(d, vocab, bias=False)
         self.phi = RMSNorm(d)  # carry normaliser, paper eq. (2)

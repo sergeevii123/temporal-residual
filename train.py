@@ -29,13 +29,13 @@ def train(model, opt, steps):
     for step in range(steps):
         train_step(model, opt, step)
         if step %50 ==0 and model.use_stream: 
-            print(model.blocks[0].rB1.item(),model.blocks[0].rA1.item(), model.blocks[0].sB1.item())
+            print(model.blocks[0].rB1.item(), model.blocks[0].rB2.item(), model.blocks[1].rB1.item(), model.blocks[1].rB2.item())
 
 
 
-def main(use_stream=True, steps=300):
+def main(use_stream=True, steps=300, restrict_attention_to_last_token=True):
     torch.manual_seed(0)
-    model = TinyTR(use_stream=use_stream)
+    model = TinyTR(use_stream=use_stream, restrict_attention_to_last_token=restrict_attention_to_last_token)
     opt = torch.optim.Adam(model.parameters(), lr=3e-3)
     train(model, opt, steps)
     
@@ -54,5 +54,9 @@ def main(use_stream=True, steps=300):
 
 if __name__ == "__main__":
     torch.set_num_threads(1)
-    main()
-    main(use_stream=False)
+    main(steps=600)
+    main(use_stream=False,steps=600)
+    print()
+    print("attention not restricted to last token")
+    main(restrict_attention_to_last_token=False, steps=600)
+    main(use_stream=False,restrict_attention_to_last_token=False, steps=600)

@@ -21,8 +21,17 @@ information about earlier operands reaches `=` only through `B`. (this is restri
     python train.py - trains with carry and without out
 
 ## results
+for 600 steps with restricting attention to just last token 
 ```
 python train.py 
-carry=True: exact accuracy 48.4%
-carry=False: exact accuracy 4.7%
+carry=True: exact accuracy 78.9%
+carry=False: exact accuracy 8.6%
 ```
+
+for 600 steps with full normal attention (not restricted to last token)
+```
+python train.py 
+carry=True: exact accuracy 86.7%
+carry=False: exact accuracy 80.5%
+```
+no carry accuracy impoves with full attention which is expected, with carry is still better
