@@ -11,8 +11,9 @@ u = rA·A + rB·B and writes to both streams (paper eq. 1–2).
 
 Chained addition with disappearing inputs. The prompts `3+5+2=` and
 `1+5+2=` end with the same token and require different answers, `10` and `08`.
-The exercise is to restrict attention to the current token at every step so
-information about earlier operands reaches `=` only through `B`. (this is restriction for toy example, in real scenario model with this state can attend to full sequence but use the state to reason)
+First exercise is to restrict attention to the current token at every step so
+information about earlier operands reaches `=` only through `B`. (this is restriction for toy example, in real scenario model with this state can attend to full sequence but use the state to reason).
+Then try normal attention and compare with/without carry
 
 ## Run
 
@@ -34,4 +35,4 @@ python train.py
 carry=True: exact accuracy 86.7%
 carry=False: exact accuracy 80.5%
 ```
-no carry accuracy impoves with full attention which is expected, with carry is still better
+carry accuracy impoves with full attention which is expected, with carry is still better
